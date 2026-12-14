@@ -1,0 +1,7 @@
+# Roll number: bscs26056
+*.exe
+*.out
+*.o
+*.obj
+build/
+.vscode/

@@ -1,8 +1,9 @@
+<!-- Roll number: bscs26056 -->
 # CS26B Tetris Project
 
-**Name:**
+**Name:** Muhammad Adil Ali
 
-**Roll Number:**
+**Roll Number:** bscs26056
 
 **Deadline:** 16 December 2026
 

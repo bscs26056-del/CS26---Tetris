@@ -1,37 +1,144 @@
+// Roll number: bscs26056
+// Gemshift: a small falling-block game.
 #include "picture.h"
 #include "helper.h"
-#include <iostream>
+#include <cstdlib>
 using namespace std;
 
-Picture img; // Draw everything into this Picture and display() will show it in a window.
+Picture img;
+const int ROWS = 18;
+const int COLS = 12;
+int board[ROWS][COLS];     // 0 means empty, 1 means occupied
+int piece[3][3];           // only this part moves
+int sizeOfPiece;
+int leftCol, topRow;
 
-int main() {
-    img.W = 300;
-    img.H = 600;
-
-    cout << "Q: quit\n";
-
-    while (display(img, 60)) {
-        if (is_key_pressed('Q')) {
-            close_display();   // display() returns false next time, so the loop ends
+void newPiece() {
+    int r = 0;
+    while (r < 3) {
+        int c = 0;
+        while (c < 3) {
+            piece[r][c] = 0;
+            c++;
         }
-        // Your game goes here.
+        r++;
     }
 
-    return 0;
+    // Each of the five shapes starts with a pair of cells.
+    int kind = rand() % 5;
+    sizeOfPiece = 2;
+    piece[0][0] = 1;
+    piece[0][1] = 1;
+    if (kind == 1) piece[1][0] = 1;  // hook
+    if (kind == 2) {                // square
+        piece[1][0] = 1;
+        piece[1][1] = 1;
+    }
+    if (kind == 3) {                // bar
+        sizeOfPiece = 3;
+        piece[0][2] = 1;
+    }
+    if (kind == 4) {                // cup
+        sizeOfPiece = 3;
+        piece[0][1] = 0;
+        piece[0][2] = 1;
+        piece[1][0] = 1;
+        piece[1][1] = 1;
+        piece[1][2] = 1;
+    }
+    topRow = 0;
+    leftCol = (COLS - sizeOfPiece) / 2;
 }
 
+// Try a position without changing the board.
+bool fits(int block[3][3], int row, int col) {
+    int r = 0;
+    while (r < sizeOfPiece) {
+        int c = 0;
+        while (c < sizeOfPiece) {
+            if (block[r][c] == 1) {
+                int y = row + r;
+                int x = col + c;
+                if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
+                if (board[y][x] == 1) return false;
+            }
+            c++;
+        }
+        r++;
+    }
+    return true;
+}
 
-/*
-Build and run on Windows (in the w64devkit terminal that comes with the raylib installer):
-g++ tetris.cpp helper.cpp -o tetris_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
-./tetris_app.exe
+void input() {
+    if (is_key_pressed('Q')) {
+        close_display();
+        return;
+    }
+    if (is_key_pressed('R')) newPiece();
+    if (is_key_pressed(264) && fits(piece, topRow + 1, leftCol)) topRow++;
+    // Left = 263, Right = 262, Down = 264, Up = 265.
+    if (is_key_pressed(263) && fits(piece, topRow, leftCol - 1)) leftCol--;
+    if (is_key_pressed(262) && fits(piece, topRow, leftCol + 1)) leftCol++;
+}
 
-Build and run on macOS:
-g++ -std=c++17 tetris.cpp helper.cpp -o tetris_app -I$(brew --prefix)/include -L$(brew --prefix)/lib -lraylib
-./tetris_app
+// All visible objects are rectangles of pixels in img.
+void box(int x, int y, int width, int height, int red, int green, int blue) {
+    int row = y;
+    while (row < y + height) {
+        int col = x;
+        while (col < x + width) {
+            img.pic[row][col][0] = red;
+            img.pic[row][col][1] = green;
+            img.pic[row][col][2] = blue;
+            col++;
+        }
+        row++;
+    }
+}
 
-Build and run on Linux:
-g++ -std=c++17 -O2 tetris.cpp helper.cpp -o tetris_app -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
-./tetris_app
-*/
+void draw() {
+    box(0, 0, img.W, img.H, 19, 30, 49);
+    box(0, 0, img.W, 40, 14, 97, 100);
+    int r = 0;
+    while (r < ROWS) {
+        int c = 0;
+        while (c < COLS) {
+            int x = c * 26 + 1;
+            int y = r * 26 + 41;
+            if (board[r][c] == 1) box(x, y, 24, 24, 54, 204, 173);
+            else box(x, y, 24, 24, 34, 51, 75);
+            c++;
+        }
+        r++;
+    }
+    r = 0;
+    while (r < sizeOfPiece) {
+        int c = 0;
+        while (c < sizeOfPiece) {
+            if (piece[r][c] == 1) {
+                int x = (leftCol + c) * 26 + 1;
+                int y = (topRow + r) * 26 + 41;
+                box(x, y, 24, 24, 255, 179, 67);
+            }
+            c++;
+        }
+        r++;
+    }
+}
+
+int main() {
+    img.W = COLS * 26;
+    img.H = ROWS * 26 + 40;
+    newPiece();
+    draw();
+    bool firstFrame = true;
+    while (display(img, 60)) {
+        if (firstFrame) {
+            srand((unsigned int)(get_time() * 1000));
+            firstFrame = false;
+        }
+        input();
+        draw();
+    }
+    return 0;
+}

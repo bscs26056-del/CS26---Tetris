@@ -1,3 +1,4 @@
+// Roll number: bscs26056
 #ifndef PICTURE_H
 #define PICTURE_H
 
