@@ -12,6 +12,8 @@ int board[ROWS][COLS];     // 0 means empty, 1 means occupied
 int piece[3][3];           // only this part moves
 int sizeOfPiece;
 int leftCol, topRow;
+double lastFall;
+bool gameOver;
 
 void newPiece() {
     int r = 0;
@@ -69,16 +71,58 @@ bool fits(int block[3][3], int row, int col) {
     return true;
 }
 
+void fall() {
+    if (fits(piece, topRow + 1, leftCol)) {
+        topRow++;
+        return;
+    }
+    // The shape cannot move down. Store its occupied cells.
+    int r = 0;
+    while (r < sizeOfPiece) {
+        int c = 0;
+        while (c < sizeOfPiece) {
+            if (piece[r][c] == 1) board[topRow + r][leftCol + c] = 1;
+            c++;
+        }
+        r++;
+    }
+    newPiece();
+    if (!fits(piece, topRow, leftCol)) gameOver = true;
+}
+
+void restart(double now) {
+    int r = 0;
+    while (r < ROWS) {
+        int c = 0;
+        while (c < COLS) {
+            board[r][c] = 0;
+            c++;
+        }
+        r++;
+    }
+    gameOver = false;
+    lastFall = now;
+    newPiece();
+}
+
 void input() {
     if (is_key_pressed('Q')) {
         close_display();
         return;
     }
-    if (is_key_pressed('R')) newPiece();
-    if (is_key_pressed(264) && fits(piece, topRow + 1, leftCol)) topRow++;
+    double now = get_time();
+    if (is_key_pressed('R')) restart(now);
+    if (gameOver) return;
     // Left = 263, Right = 262, Down = 264, Up = 265.
     if (is_key_pressed(263) && fits(piece, topRow, leftCol - 1)) leftCol--;
     if (is_key_pressed(262) && fits(piece, topRow, leftCol + 1)) leftCol++;
+
+    double delay = 0.6;
+    if (is_key_down(264)) delay = 0.08;
+    if (now - lastFall >= delay) {
+        fall();
+        lastFall = now;
+    }
 }
 
 // All visible objects are rectangles of pixels in img.
@@ -99,6 +143,7 @@ void box(int x, int y, int width, int height, int red, int green, int blue) {
 void draw() {
     box(0, 0, img.W, img.H, 19, 30, 49);
     box(0, 0, img.W, 40, 14, 97, 100);
+    if (gameOver) box(0, 0, img.W, 40, 185, 49, 58);
     int r = 0;
     while (r < ROWS) {
         int c = 0;
@@ -111,6 +156,7 @@ void draw() {
         }
         r++;
     }
+    if (gameOver) return;
     r = 0;
     while (r < sizeOfPiece) {
         int c = 0;
@@ -135,6 +181,7 @@ int main() {
     while (display(img, 60)) {
         if (firstFrame) {
             srand((unsigned int)(get_time() * 1000));
+            lastFall = get_time();
             firstFrame = false;
         }
         input();
